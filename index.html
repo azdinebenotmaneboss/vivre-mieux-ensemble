@@ -189,7 +189,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612151406";let busy=false;
+(function(){const V="202612152018";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});setInterval(check,15*60e3)})();
 {
@@ -211,7 +211,7 @@ const DEFAULT=()=>({v:2,tasks:3,kids:[
   bonus:[B("Aide quelqu'un sans qu'on le demande",2),B("Partage ses jouets avec son frère",2),B("Console ou fait un câlin à quelqu'un",1),B("Dit merci et s'il te plaît tout seul",1),B("Range quelque chose qui n'est pas à lui",2),B("Fait un compliment ou un dessin pour quelqu'un",1)],
   behaviors:[B("S'habiller tout seul",1),B("Ranger sa chambre",2),B("Lire 15 minutes",2),B("Être gentil avec son frère",2),B("Aller au lit sans râler",1),B("Joue doucement avec le bébé",1),B("Éteint l'écran tout seul quand le temps est fini",2)],
   rewards:[R("Une histoire en plus le soir",5),R("15 min de jeu vidéo en plus (mercredi ou week-end)",8),R("Choisir le dessert",8),{...R("Tourner la roulette du dessin animé du soir",6),wheel:true},R("Jeu de société avec papa",10),R("Sortie au parc",15),R("Un petit jouet",30),R("Séance de cinéma",40)],
-  penalties:[B("Ne rend pas la tablette quand le temps est fini",2),B("Jeu vidéo en dehors du mercredi et du week-end",2)],
+  penalties:[B("Ne se lève pas de son lit le matin",2),B("Ne rend pas la tablette quand le temps est fini",2),B("Jeu vidéo en dehors du mercredi et du week-end",2)],
   rules:["Jeux vidéo seulement le mercredi, le samedi et le dimanche.","Pas d'écran le matin avant l'école.","Les écrans viennent après les devoirs.","Quand le minuteur sonne, on éteint.","Pas d'écran pendant les repas."],
   screenWeek:30,screenWeekend:30,gameDays:[3,6,0],
   balance:0,log:[]},
@@ -219,7 +219,7 @@ const DEFAULT=()=>({v:2,tasks:3,kids:[
   bonus:[B("Propose son aide sans qu'on le demande",5),B("Console ou défend son petit frère",5),B("Pose son téléphone sans qu'on le demande",5),B("Fait une surprise gentille à Maman ou Papa",4),B("Gros effort ou bonne note à l'école",8),B("Aide un voisin ou une personne âgée",5)],
   behaviors:[B("Téléphone rendu avant 19 h",5),B("Temps d'écran du jour respecté",10),B("1 h d'activité sans écran (sport, dehors, lecture)",8),B("Laisse les toilettes et la salle de bains propres après son passage",3),B("Aide à la maison sans qu'on le demande",4),B("Aide ou joue avec son petit frère",4),B("Aide avec le bébé (jouer, surveiller, ranger ses affaires)",4),B("Se lève à l'heure",2)],
   rewards:[R("30 min de jeu vidéo bonus (mercredi ou week-end)",25),R("Choisir le film du vendredi",20),{...R("Tourner la roulette du dessin animé du soir",15),wheel:true},R("5 € d'argent de poche",50),R("Inviter un copain",60),R("Sortie avec papa (foot, cinéma…)",80),R("Achat jeu ou in-game validé par papa",200)],
-  penalties:[B("Temps d'écran dépassé",10),B("Jeu vidéo en dehors du mercredi et du week-end",10),B("Téléphone pas rendu avant 19 h",5),B("Écran dans la chambre la nuit",15),B("Mots blessants ou insolence",5),B("Devoirs pas faits",5)],
+  penalties:[B("Ne se lève pas de son lit le matin",5),B("Temps d'écran dépassé",10),B("Jeu vidéo en dehors du mercredi et du week-end",10),B("Téléphone pas rendu avant 19 h",5),B("Écran dans la chambre la nuit",15),B("Mots blessants ou insolence",5),B("Devoirs pas faits",5)],
   screenWeek:30,screenWeekend:30,gameDays:[3,6,0],
   rules:["Jeux vidéo seulement le mercredi, le samedi et le dimanche.","Le téléphone est rendu avant 19 h et dort hors de la chambre.","Les écrans viennent après les devoirs.","Les minutes bonus gagnées s'utilisent le mercredi ou le week-end.","Pas de téléphone à table."],
   balance:0,log:[]}
@@ -265,7 +265,8 @@ function fix(){const D=DEFAULT();
   S.chores=[...S.kids.flatMap((k,n)=>KIDTASKS(k.id,k.unit==="points"?2:1)),...S.chores.filter(c=>!ids.includes(c.who))];
   for(const k of S.kids)if(k.behaviors)k.behaviors=k.behaviors.filter(b=>!KDUP.includes(b.label));
   S.tasks=3;if(typeof save==="function"&&S!==null)setTimeout(()=>{try{save()}catch(e){}},0)}
- for(const k of S.kids){const d=D.kids.find(x=>x.id===k.id)||{};if(!k.penalties)k.penalties=d.penalties||[];if(!k.bonus)k.bonus=(d.bonus||[]).map(x=>({...x}));if(k.screenWeek===undefined){k.screenWeek=d.screenWeek||0;k.screenWeekend=d.screenWeekend||0}if(!k.rules&&d.rules)k.rules=d.rules;if(!k.gameDays)k.gameDays=d.gameDays||[3,6,0]}
+ for(const k of S.kids){const d=D.kids.find(x=>x.id===k.id)||{};if(!k.penalties)k.penalties=d.penalties||[];if(!S.penLit){const L="Ne se lève pas de son lit le matin";if(!k.penalties.some(x=>x.label===L))k.penalties.unshift({id:uid(),label:L,pts:k.unit==="points"?5:2})}if(!k.bonus)k.bonus=(d.bonus||[]).map(x=>({...x}));if(k.screenWeek===undefined){k.screenWeek=d.screenWeek||0;k.screenWeekend=d.screenWeekend||0}if(!k.rules&&d.rules)k.rules=d.rules;if(!k.gameDays)k.gameDays=d.gameDays||[3,6,0]}
+ S.penLit=true;
  for(const f of ["members","chores","done","events","thanks","ideas","charter","cartoons","schoolDays","restos","food","foodPerMonth","foodMin"])if(S[f]===undefined)S[f]=D[f];
 }
 
