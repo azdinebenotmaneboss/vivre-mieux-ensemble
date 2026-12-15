@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vivre mieux ensemble</title>
 <meta name="theme-color" content="#ffb4a2">
+<meta name="color-scheme" content="light only">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -138,6 +139,7 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 @media(min-width:900px){#tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:2px solid var(--line)}#tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:15px}body{padding-bottom:0}#toast{bottom:24px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #lockb[hidden]{display:none}
+:root,:root[data-theme=dark]{color-scheme:light only}
 /* Bords des téléphones (encoche, coins arrondis, barre du bas) en mode appli */
 header .in{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 .hero .in,main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -163,6 +165,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <input type="file" id="importfile" accept="application/json,.json" hidden>
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
+/* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
+(function(){const V="202612151354";let busy=false;
+ async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
+ check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});setInterval(check,15*60e3)})();
 {
 const DOC="family/board";
 // Configuration Firebase (projet de la famille). null = données seulement sur cet appareil.
