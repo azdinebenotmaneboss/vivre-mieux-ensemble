@@ -19,8 +19,13 @@ Renommez ensuite « Enfant 1 », « Enfant 2 » et « Bébé » dans *Espace par
 
 ## Où sont les données ?
 
-Tout reste **dans le navigateur de l'appareil** (localStorage) : rien n'est envoyé sur Internet.
-Chaque téléphone ou tablette a donc ses propres données. Pour les copier ou les mettre à l'abri,
-utilisez *Espace parent › Sauvegarde et code › Exporter une sauvegarde*, puis *Restaurer une sauvegarde* sur l'autre appareil.
+Les données sont enregistrées dans le navigateur **et** synchronisées en direct via Firebase (Firestore) entre les téléphones de la famille.
+
+1. Sur un premier téléphone : *Espace parent › Téléphones de la famille › Créer l'espace partagé*.
+2. Envoyez le **lien d'invitation** aux autres téléphones de la famille et ouvrez-le une fois sur chacun.
+3. Tout se met ensuite à jour automatiquement (même hors connexion, la synchro reprend au retour du réseau).
+
+Le lien contient une clé secrète : ne le donnez qu'à la famille. Le code parent est le même sur tous les téléphones.
+Les règles Firestore n'autorisent que la lecture et l'écriture d'une famille dont on connaît la clé (pas de liste).
 
 Les dates de vacances scolaires (zone B) et les jours fériés sont ceux de 2026-2027.
