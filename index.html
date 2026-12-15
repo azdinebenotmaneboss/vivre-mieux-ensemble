@@ -44,8 +44,16 @@ header a,#lockb{flex:none;color:var(--ink);text-decoration:none;font-weight:800;
 .hero{background:linear-gradient(135deg,var(--hb),light-dark(#fff,transparent) 160%);color:var(--ink);position:relative;overflow:hidden}
 .hero .in{position:relative;z-index:1}
 .deco{position:absolute;inset:0;pointer-events:none;z-index:0}
-.deco span{position:absolute;opacity:.28;line-height:1;animation:fl 6s ease-in-out infinite alternate}
-@keyframes fl{to{transform:translateY(-10px) rotate(8deg)}}
+.deco span{position:absolute;opacity:.4;line-height:1;animation:fl 3.2s ease-in-out infinite alternate}
+@keyframes fl{0%{transform:translateY(6px) rotate(-10deg) scale(.95)}100%{transform:translateY(-16px) rotate(12deg) scale(1.08)}}
+#bgfx{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#bgfx span{position:absolute;bottom:-60px;line-height:1;opacity:.5;animation:rise linear infinite}
+#bgfx span i{display:inline-block;font-style:normal;animation:sway 2.6s ease-in-out infinite alternate}
+@keyframes rise{from{transform:translateY(0)}to{transform:translateY(calc(-100vh - 120px))}}
+@keyframes sway{from{transform:translateX(-14px) rotate(-18deg)}to{transform:translateX(14px) rotate(18deg)}}
+header,#app{position:relative;z-index:1}
+.burst{position:fixed;z-index:20;pointer-events:none;line-height:1;will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){#bgfx,.burst{display:none}}
 main{position:relative}
 .hero .in{max-width:1240px;margin:auto;padding:22px 16px 30px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center}
 .hero h1{font-size:clamp(32px,6vw,52px)}
@@ -158,6 +166,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <a href="#agenda" data-t="agenda"><span class="em">📅</span>Agenda</a>
 <a href="#ensemble" data-t="ensemble"><span class="em">💖</span>Ensemble</a>
 </nav>
+<div id="bgfx" aria-hidden="true"></div>
 <div id="app"><p style="padding:24px">Chargement…</p></div>
 <dialog id="dlg"><h3 id="dt"></h3><p id="dp"></p><div class="row"><button class="ghost" id="dno">Annuler</button><button id="dyes" class="main">Oui</button></div></dialog>
 <dialog id="pdlg"><form id="pform"><h3>Code parent</h3><p id="pwhy" style="margin:0"></p><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Code parent"><p id="perr"></p><div class="row"><button type="button" class="ghost" id="pno">Annuler</button><button class="main">Valider</button></div></form></dialog>
@@ -166,7 +175,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612151354";let busy=false;
+(function(){const V="202612151358";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});setInterval(check,15*60e3)})();
 {
@@ -262,7 +271,7 @@ async function flush(){
  saving=false;
 }
 const setSync=t=>{$("sync").textContent=t};
-function toast(msg,undo){$("tt").textContent=msg;lastUndo=undo||null;$("tundo").style.display=undo?"":"none";const t=$("toast");t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove("on");lastUndo=null},5000)}
+function toast(msg,undo){if(/^🎉/.test(msg)){const b=$("bal"),r=b&&b.getBoundingClientRect();if(r&&r.width)burst(r.left+r.width/2,r.top+r.height/2);else burst(lastPt&&lastPt[0],lastPt&&lastPt[1])}$("tt").textContent=msg;lastUndo=undo||null;$("tundo").style.display=undo?"":"none";const t=$("toast");t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove("on");lastUndo=null},5000)}
 function ask(title,text,yes){return new Promise(r=>{const d=$("dlg");$("dt").textContent=title;$("dp").textContent=text;$("dyes").textContent=yes||"Oui";d.showModal();const done=v=>{d.close();$("dyes").onclick=$("dno").onclick=null;r(v)};$("dyes").onclick=()=>done(true);$("dno").onclick=()=>done(false)})}
 const trim=k=>{if(k.log.length>300)k.log.length=300};
 
@@ -289,7 +298,7 @@ async function toggleChore(c,day){
   if(!await parent(was?`Annuler « ${c.label} » (−${c.pts} ${k.unit})`:`Valider « ${c.label} » : +${c.pts} ${k.unit} pour ${k.name}`))return;
   if(was){const i=k.log.findIndex(x=>x.id===was);if(i>-1){k.balance-=k.log[i].pts;k.log.splice(i,1)}delete S.done[key]}
   else{const e={id:uid(),t:Date.now(),type:"earn",label:"Tâche : "+c.label,pts:c.pts};k.balance+=c.pts;k.log.unshift(e);trim(k);S.done[key]=e.id;toast(`🎉 +${c.pts} ${k.unit} pour ${k.name} !`)}
- }else{if(was)delete S.done[key];else S.done[key]=true}
+ }else{if(was)delete S.done[key];else{S.done[key]=true;burst(lastPt&&lastPt[0],lastPt&&lastPt[1],"✅✨💪🌟")}}
  save();render();
 }
 const choresOn=d=>S.chores.filter(c=>(c.days||[]).includes(d.getDay()));
@@ -493,7 +502,16 @@ function parentView(){
 
 const EMO={accueil:"🏠🌈☀️💛🌻🧁",petit:"⭐🦁🎈🧸🌟🍭",grand:"🚀⚽🎧🏆✨🛹",taches:"🧹🧺🍽️🧽✅🫧",agenda:"📅⏰🎂🎉📌🎈",ensemble:"💖🎡🍿🍔🎈🌈",parents:"🔐⚙️📋☕🗝️💜"};
 const SPOTS=[[4,8,46],[86,6,40],[70,60,56],[12,72,38],[44,82,30],[92,78,48],[56,14,28],[28,40,26],[78,34,30],[2,40,30]];
-function deco(v){const e=[...new Intl.Segmenter().segment(EMO[v]||EMO.accueil)].map(x=>x.segment);
+let bgv=null;
+function bgfx(v){if(bgv===v)return;bgv=v;const e=[...new Intl.Segmenter().segment(EMO[v]||EMO.accueil)].map(x=>x.segment),n=innerWidth<600?12:20;
+ $("bgfx").innerHTML=Array.from({length:n},(_,i)=>{const d=14+Math.random()*16;return `<span style="left:${Math.round(Math.random()*94)}%;font-size:${Math.round(20+Math.random()*26)}px;animation-duration:${d.toFixed(1)}s;animation-delay:${(-Math.random()*d).toFixed(1)}s"><i style="animation-delay:${(-Math.random()*3).toFixed(1)}s">${e[i%e.length]}</i></span>`}).join("")}
+function burst(x,y,set){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const e=[...new Intl.Segmenter().segment(set||"🎉⭐✨💖🌟🎈🏆")].map(x=>x.segment);
+ if(x==null){x=innerWidth/2;y=innerHeight/2}
+ for(let i=0;i<18;i++){const s=document.createElement("span");s.className="burst";s.textContent=e[i%e.length];s.style.left=x+"px";s.style.top=y+"px";s.style.fontSize=(20+Math.random()*18)+"px";document.body.appendChild(s);
+  const a=Math.random()*Math.PI*2,r=90+Math.random()*150,dx=Math.cos(a)*r,dy=Math.sin(a)*r-60;
+  s.animate([{transform:"translate(-50%,-50%) scale(.3)",opacity:1},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${Math.random()*360-180}deg) scale(1.1)`,opacity:1,offset:.6},{transform:`translate(calc(-50% + ${dx*1.1}px),calc(-50% + ${dy+120}px)) scale(.8)`,opacity:0}],{duration:1300+Math.random()*500,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>s.remove()}}
+let lastPt=null;addEventListener("pointerdown",e=>{lastPt=[e.clientX,e.clientY]},true);
+function deco(v){bgfx(v);const e=[...new Intl.Segmenter().segment(EMO[v]||EMO.accueil)].map(x=>x.segment);
  const h=document.querySelector(".hero");if(h){const d=document.createElement("div");d.className="deco";d.setAttribute("aria-hidden","true");
   d.innerHTML=SPOTS.map(([x,y,z],i)=>`<span style="left:${x}%;top:${y}%;font-size:${z}px;animation-delay:${-i*0.7}s">${e[i%e.length]}</span>`).join("");h.prepend(d)}
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><g opacity=".13" font-size="30">${e.slice(0,4).map((c,i)=>`<text x="${[20,130,70,170][i]}" y="${[50,70,150,190][i]}">${c}</text>`).join("")}</g></svg>`;
