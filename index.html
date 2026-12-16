@@ -189,7 +189,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612161807";let busy=false;
+(function(){const V="202612161811";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});setInterval(check,15*60e3)})();
 {
@@ -270,6 +270,9 @@ function fix(){const D=DEFAULT();
  if(!S.lit2){for(const k of S.kids){for(const p of k.penalties||[])if(p.label==="Ne se lève pas de son lit le matin")p.label="Se relève le soir après le coucher";
   if(k.unit==="points"&&!k.behaviors.some(b=>b.label==="Se met au lit et lit un livre"))k.behaviors.push({id:uid(),label:"Se met au lit et lit un livre",pts:5})}S.lit2=true}
  if(!S.penRegles){const L="Non-respect des règles";for(const k of S.kids){k.penalties=k.penalties||[];if(!k.penalties.some(x=>x.label===L)){const i=k.penalties.findIndex(x=>x.label==="Se relève le soir après le coucher");k.penalties.splice(i+1,0,{id:uid(),label:L,pts:k.unit==="points"?5:2})}}S.penRegles=true}
+ if(!S.aleCap5){for(const k of S.kids){if(k.unit!=="points")continue;const h=x=>{if(x.pts>5)x.pts=5};
+  (k.behaviors||[]).forEach(h);(k.bonus||[]).forEach(h);(S.chores||[]).filter(c=>c.who===k.id).forEach(h);
+  k.magicMin=1;k.magicMax=5}S.aleCap5=true;if(typeof save==="function")setTimeout(()=>{try{save()}catch(e){}},0)}
  for(const f of ["members","chores","done","events","thanks","ideas","charter","cartoons","schoolDays","restos","food","foodPerMonth","foodMin"])if(S[f]===undefined)S[f]=D[f];
 }
 
