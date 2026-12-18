@@ -191,7 +191,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612181852";let busy=false;
+(function(){const V="202612181859";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
  window.forceUpdate=()=>{const u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.href)};
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("pageshow",check);addEventListener("focus",check);setInterval(check,15*60e3)})();
@@ -477,13 +477,17 @@ function togetherView(){
 const edRow=(attr,o,val,valF,lbl)=>`<div class="ed" ${attr}="${o.id}"><input value="${esc(o.label)}" data-f="label" aria-label="${lbl}"><input type="number" min="0" value="${val}" data-f="${valF}" aria-label="Valeur"><button data-del="${attr}" aria-label="Supprimer">✕</button></div>`;
 const listEd=(name,arr,lbl)=>`${arr.map((r,i)=>`<div class="ed" style="grid-template-columns:minmax(0,1fr) 44px" data-li="${name}" data-i="${i}"><input value="${esc(r)}" data-f="li" aria-label="${lbl}"><button data-del="li" aria-label="Supprimer">✕</button></div>`).join("")}<button class="add" data-addli="${name}">Ajouter</button>`;
 function inviteURL(){const u=new URL(location.href);u.hash="";u.search="?famille="+famKey();return u.href}
+const joinBox=()=>`<p class="hint" style="margin:12px 0 6px">Rejoindre la famille avec un lien reçu (les données de ce téléphone seront remplacées par celles de la famille) :</p>
+  <div class="ed" style="grid-template-columns:minmax(0,1fr) auto"><input id="joinlink" placeholder="Collez ici le lien d'invitation" aria-label="Lien d'invitation reçu"><button class="ghost" id="joinfam">Rejoindre</button></div>`;
 function phonesSection(){
  if(!FB_CONFIG)return "";
  const k=famKey();
- if(!k)return `<h3 style="margin:20px 0 8px">📱 Téléphones de la famille</h3><p class="hint" style="margin:0 0 6px">Pour que l'appli se mette à jour toute seule sur plusieurs téléphones, créez l'espace partagé sur ce téléphone, puis envoyez le lien d'invitation aux autres. Si quelqu'un l'a déjà créé, ouvrez plutôt son lien d'invitation.</p><div class="row"><button class="add" id="mkfam">Créer l'espace partagé</button></div>`;
+ if(!k)return `<h3 style="margin:20px 0 8px">📱 Téléphones de la famille</h3><p class="hint" style="margin:0 0 6px">Pour que l'appli se mette à jour toute seule sur plusieurs téléphones, créez l'espace partagé sur ce téléphone, puis envoyez le lien d'invitation aux autres. Si quelqu'un l'a déjà créé, ouvrez plutôt son lien d'invitation.</p><div class="row"><button class="add" id="mkfam">Créer l'espace partagé avec les données de ce téléphone</button></div>${joinBox()}`;
  return `<h3 style="margin:20px 0 8px">📱 Téléphones de la famille</h3><p class="hint" style="margin:0 0 6px">Ouvrez ce lien sur chaque téléphone de la famille (puis « Ajouter à l'écran d'accueil »). Tous les téléphones qui l'ouvrent voient et modifient les mêmes données : ne le donnez qu'à la famille.</p>
   <input readonly value="${esc(inviteURL())}" aria-label="Lien d'invitation" style="width:100%;margin-bottom:8px" onclick="this.select()">
-  <div class="row"><button class="add" id="sharefam">Envoyer le lien</button><button class="ghost" id="copyfam">Copier le lien</button></div>`}
+  <div class="row"><button class="add" id="sharefam">Envoyer le lien</button><button class="ghost" id="copyfam">Copier le lien</button></div>
+  <p class="hint" style="margin:10px 0 6px">Espace famille de ce téléphone : <b>${esc(k.slice(0,4).toUpperCase())}</b>. Les téléphones qui affichent les mêmes 4 lettres partagent les mêmes données.</p>
+  <button class="ghost" id="pushfam">📤 Envoyer les données de ce téléphone à toute la famille</button>${joinBox()}`}
 function parentView(){
  if(!unlocked())return `<div class="hero"><div class="in"><div><h1>Espace parent 🔐</h1><p>Protégé par le code parent.</p><p style="margin-top:18px"><button id="unl" style="background:var(--k);color:#fff">Entrer le code</button></p></div></div></div>`;
  return `<div class="hero"><div class="in"><div><h1>Espace parent 🔐</h1><p>Tout se modifie ici et s'enregistre automatiquement.</p></div>
@@ -579,6 +583,13 @@ $("app").addEventListener("click",async e=>{
  if(t.id==="addphoto"){if(await parent("Pour changer la photo de famille")){render();toast("Déverrouillé : appuyez sur le bouton de la photo")}return}
  if(t.id==="mkfam"){if(!unlocked())return;const a=new Uint8Array(24);crypto.getRandomValues(a);const k=[...a].map(x=>"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"[x%62]).join("");try{localStorage.setItem("tdc-fam",k)}catch(e){}if(PH&&S)S.ph=PH;await connect(k);render();toast("Espace partagé créé : envoyez le lien aux autres téléphones");return}
  if(t.id==="sharefam"){const u=inviteURL();if(navigator.share){try{await navigator.share({title:"Vivre mieux ensemble",text:"Notre appli de famille :",url:u})}catch(e){}}else{try{await navigator.clipboard.writeText(u);toast("Lien copié")}catch(e){}}return}
+ if(t.id==="pushfam"){if(!unlocked()||!fb)return;if(!await ask("Remplacer les données de toute la famille ?","Les points, tâches et réglages de CE téléphone remplaceront ceux de tous les autres téléphones de la famille.","Envoyer"))return;
+  try{setSync("Envoi…");const j=J(S);await fb.F.runTransaction(fb.d,async tx=>{await tx.get(fb.doc);tx.set(fb.doc,{json:j,t:Date.now()})});setBase(j);dirty=false;try{localStorage.removeItem("tdc-dirty")}catch(e){}const u=photoURL();if(u)pushPhoto(u);setSync("Synchronisé ✓");toast("Données envoyées à toute la famille")}catch(e){setSync("Hors connexion");toast("Pas de connexion : réessayez")}return}
+ if(t.id==="joinfam"){const v=($("joinlink").value||"").trim(),m=v.match(/famille=([A-Za-z0-9]{24,64})/)||v.match(/^([A-Za-z0-9]{24,64})$/);
+  if(!m){toast("Lien d'invitation non reconnu");return}
+  if(m[1]===famKey()){toast("Ce téléphone est déjà dans cet espace");return}
+  if(!await ask("Rejoindre la famille ?","Les données de ce téléphone seront remplacées par celles de la famille.","Rejoindre"))return;
+  try{localStorage.setItem("tdc-fam",m[1]);localStorage.removeItem("tdc-dirty");localStorage.removeItem("tdc-base")}catch(e){}location.reload();return}
  if(t.id==="copyfam"){try{await navigator.clipboard.writeText(inviteURL());toast("Lien copié")}catch(e){toast("Sélectionnez le lien pour le copier")}return}
  if(t.id==="exportb"){const b=new Blob([JSON.stringify({app:"vivre-mieux-ensemble",t:Date.now(),data:S,photo:photoURL()||null})],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="sauvegarde-famille-"+dkey(new Date())+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Sauvegarde téléchargée");return}
  if(t.id==="chcode"){if(!unlocked())return;const old=PH;PH=null;setLock(0);const ok=await parent("Choisissez le nouveau code parent (4 chiffres ou plus).",true);if(!ok){PH=old;try{if(old)localStorage.setItem("tdc-ph",old)}catch(e){}}else toast("Nouveau code parent enregistré");return}
@@ -693,14 +704,14 @@ function merge(b,l,s){
 const getBase=()=>{try{return localStorage.getItem("tdc-base")}catch(e){return null}},setBase=v=>{try{localStorage.setItem("tdc-base",v)}catch(e){}};
 async function syncWrite(){const F=fb.F,mine=JSON.parse(J(S)),mj=J(mine);
  const out=await F.runTransaction(fb.d,async tx=>{const sn=await tx.get(fb.doc);let o=mine;
-  if(sn.exists()){const sj=sn.data().json,b=getBase();if(sj!==mj&&b&&sj!==b){try{o=merge(JSON.parse(b),mine,JSON.parse(sj))}catch(e){o=mine}}}
+  if(sn.exists()){const sj=sn.data().json,b=getBase();if(!b){try{o=JSON.parse(sj)}catch(e){}}else if(sj!==mj&&sj!==b){try{o=merge(JSON.parse(b),mine,JSON.parse(sj))}catch(e){o=mine}}}
   tx.set(fb.doc,{json:J(o),t:Date.now()});return o});
  const oj=J(out);setBase(oj);
- const next=J(S)===mj?out:merge(mine,JSON.parse(J(S)),out);
+ const next=J(S)===mj||!J(out).length?out:merge(mine,JSON.parse(J(S)),out);
  if(!dirty)try{localStorage.removeItem("tdc-dirty")}catch(e){}
  if(J(next)!==J(S)){S=next;fix();try{localStorage.setItem("tdc",J(S))}catch(e){}const f=document.activeElement&&document.activeElement.matches("#app input,#app select");if(!f)render()}}
 function famKey(){let k=null;try{const u=new URL(location.href),q=u.searchParams.get("famille");
- if(q&&/^[A-Za-z0-9]{24,64}$/.test(q)){localStorage.setItem("tdc-fam",q);u.searchParams.delete("famille");history.replaceState(null,"",u.pathname+u.search+u.hash)}
+ if(q&&/^[A-Za-z0-9]{24,64}$/.test(q)){if(localStorage.getItem("tdc-fam")!==q){localStorage.removeItem("tdc-dirty");localStorage.removeItem("tdc-base")}localStorage.setItem("tdc-fam",q);u.searchParams.delete("famille");history.replaceState(null,"",u.pathname+u.search+u.hash)}
  k=localStorage.getItem("tdc-fam")}catch(e){}return k}
 function applyPH(){if(!S)return;if(S.ph)PH=S.ph;else if(PH)S.ph=PH;try{if(PH)localStorage.setItem("tdc-ph",PH)}catch(e){}}
 async function connect(k){
@@ -711,11 +722,12 @@ async function connect(k){
   try{d=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){d=F.getFirestore(app)}
   if(window.FB_EMULATOR)F.connectFirestoreEmulator(d,"127.0.0.1",window.FB_EMULATOR);
   fb={F,d,doc:F.doc(d,"familles",k),photo:F.doc(d,"familles",k,"photo","main")};local=false;db=true;
-  try{if(localStorage.getItem("tdc-dirty")){dirty=true;setTimeout(flush,0)}}catch(e){}
+  try{if(localStorage.getItem("tdc-dirty")&&getBase()){dirty=true;setTimeout(flush,0)}}catch(e){}
   let hid=0;document.addEventListener("visibilitychange",async()=>{if(document.hidden){hid=Date.now();if(dirty){clearTimeout(timer);flush()}}else if(hid&&Date.now()-hid>20000){try{await F.disableNetwork(d);await F.enableNetwork(d)}catch(e){}}});
   addEventListener("pagehide",()=>{if(dirty){clearTimeout(timer);flush()}});
   F.onSnapshot(fb.doc,{includeMetadataChanges:true},snap=>{
    if(snap.exists()){
+    if(!getBase()&&!snap.metadata.fromCache&&!saving){dirty=false;clearTimeout(timer)}
     if(!dirty&&!saving&&!snap.metadata.hasPendingWrites){let o=null;try{o=JSON.parse(snap.data().json)}catch(e){}if(o&&o.kids&&!snap.metadata.fromCache)setBase(snap.data().json);
      if(o&&o.kids&&JSON.stringify(o)!==JSON.stringify(S)){const focus=document.activeElement&&document.activeElement.matches("#app input,#app select");S=o;fix();applyPH();try{localStorage.setItem("tdc",JSON.stringify(S))}catch(e){}if(!focus)render()}}
     if(!saving&&!dirty)setSync(snap.metadata.fromCache?"Hors connexion":"Synchronisé ✓")}
