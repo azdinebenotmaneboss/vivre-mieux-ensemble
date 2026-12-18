@@ -162,6 +162,8 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #lockb[hidden]{display:none}
 :root,:root[data-theme=dark]{color-scheme:light only}
+header .in{flex-wrap:wrap}
+@media(max-width:520px){#sync{display:block;order:9;flex-basis:100%;font-size:11px;margin-top:-8px;opacity:.8}}
 /* Bords des téléphones (encoche, coins arrondis, barre du bas) en mode appli */
 header .in{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 .hero .in,main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -189,9 +191,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612161812";let busy=false;
+(function(){const V="202612181852";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
- check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});setInterval(check,15*60e3)})();
+ window.forceUpdate=()=>{const u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.href)};
+ check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("pageshow",check);addEventListener("focus",check);setInterval(check,15*60e3)})();
 {
 const DOC="family/board";
 // Configuration Firebase (projet de la famille). null = données seulement sur cet appareil.
@@ -281,7 +284,7 @@ function save(){
  const lim=dkey(new Date(Date.now()-21*864e5));for(const k in S.done)if(k.slice(0,10)<lim)delete S.done[k];
  const tk=dkey(new Date(Date.now()-60*864e5));S.events=S.events.filter(e=>e.date>=tk);
  if(S.thanks.length>100)S.thanks.length=100;
- try{localStorage.setItem("tdc",JSON.stringify(S))}catch(e){}
+ try{localStorage.setItem("tdc",JSON.stringify(S));if(FB_CONFIG&&famKey())localStorage.setItem("tdc-dirty","1")}catch(e){}
  if(local){setSync("Sur cet appareil");return}
  if(!db){dirty=true;return}
  clearTimeout(timer);timer=setTimeout(flush,500);dirty=true;setSync("Enregistrement…");
@@ -290,7 +293,7 @@ async function flush(){
  if(saving){timer=setTimeout(flush,400);return}
  if(!dirty)return;
  saving=true;dirty=false;
- try{fb.F.setDoc(fb.doc,{json:JSON.stringify(S),t:Date.now()}).catch(e=>{setSync("Échec, réessai…");dirty=true;timer=setTimeout(flush,3000)});setSync("Enregistrement…")}
+ try{setSync("Enregistrement…");await syncWrite();setSync("Synchronisé ✓")}
  catch(e){setSync("Échec, réessai…");dirty=true;timer=setTimeout(flush,3000)}
  saving=false;
 }
@@ -501,7 +504,7 @@ function parentView(){
   <h3 style="margin:20px 0 8px">Dessins animés de la roulette</h3>${listEd("cartoons",S.cartoons,"Dessin animé")}
   ${phonesSection()}
   <h3 style="margin:20px 0 8px">💾 Sauvegarde et code</h3><p class="hint" style="margin:0 0 6px">Les données restent dans ce navigateur. Exportez-les de temps en temps, ou pour les copier sur un autre appareil.</p>
-  <div class="row"><button class="add" id="exportb">Exporter une sauvegarde</button><label for="importfile" class="ghost" style="display:inline-flex;align-items:center;cursor:pointer;border-radius:14px;min-height:44px;padding:8px 14px;font-weight:800;border:2px solid var(--line)">Restaurer une sauvegarde</label><button class="ghost" id="chcode">Changer le code parent</button></div>
+  <div class="row"><button class="add" id="exportb">Exporter une sauvegarde</button><label for="importfile" class="ghost" style="display:inline-flex;align-items:center;cursor:pointer;border-radius:14px;min-height:44px;padding:8px 14px;font-weight:800;border:2px solid var(--line)">Restaurer une sauvegarde</label><button class="ghost" id="chcode">Changer le code parent</button><button class="ghost" onclick="forceUpdate()">🔄 Mettre à jour l'appli</button></div>
  </section>
  <section data-chores><h2>🧹 Tâches de la maison</h2><p class="hint">Qui, quels jours, et combien de points pour un enfant (0 = sans points).</p>
   ${S.chores.map(c=>`<div data-c="${c.id}" style="border:2px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px">
@@ -670,6 +673,32 @@ addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 
 function useLocal(){local=true;try{S=JSON.parse(localStorage.getItem("tdc"))}catch(e){}if(!S||!S.kids)S=DEFAULT();fix();setSync("Sur cet appareil");render()}
 render();
+const J=JSON.stringify,isO=x=>x&&typeof x==="object"&&!Array.isArray(x);
+// Fusion à trois voies : b = dernière version commune, l = ce téléphone, s = serveur
+function merge(b,l,s){
+ if(J(l)===J(b)||J(l)===J(s))return s;if(J(s)===J(b))return l;
+ if(isO(l)&&isO(s)){b=isO(b)?b:{};const o={};
+  for(const k of new Set([...Object.keys(l),...Object.keys(s)])){const inB=k in b,inL=k in l,inS=k in s;
+   if(inL&&inS)o[k]=merge(b[k],l[k],s[k]);
+   else if(inL){if(!inB||J(b[k])!==J(l[k]))o[k]=l[k]}
+   else if(!inB||J(b[k])!==J(s[k]))o[k]=s[k]}
+  return o}
+ if(Array.isArray(l)&&Array.isArray(s)){const B=Array.isArray(b)?b:[],ids=a=>a.every(x=>isO(x)&&x.id!=null);
+  if(ids(l)&&ids(s)&&ids(B)){const mB=new Map(B.map(x=>[x.id,x])),mL=new Map(l.map(x=>[x.id,x])),mS=new Map(s.map(x=>[x.id,x])),out=[];
+   for(const x of l){if(mS.has(x.id))out.push(merge(mB.get(x.id),x,mS.get(x.id)));else if(!mB.has(x.id))out.push(x)}
+   s.forEach((x,i)=>{if(!mL.has(x.id)&&!mB.has(x.id))out.splice(Math.min(i,out.length),0,x)});return out}
+  return l}
+ if(typeof b==="number"&&typeof l==="number"&&typeof s==="number")return s+(l-b);
+ return l}
+const getBase=()=>{try{return localStorage.getItem("tdc-base")}catch(e){return null}},setBase=v=>{try{localStorage.setItem("tdc-base",v)}catch(e){}};
+async function syncWrite(){const F=fb.F,mine=JSON.parse(J(S)),mj=J(mine);
+ const out=await F.runTransaction(fb.d,async tx=>{const sn=await tx.get(fb.doc);let o=mine;
+  if(sn.exists()){const sj=sn.data().json,b=getBase();if(sj!==mj&&b&&sj!==b){try{o=merge(JSON.parse(b),mine,JSON.parse(sj))}catch(e){o=mine}}}
+  tx.set(fb.doc,{json:J(o),t:Date.now()});return o});
+ const oj=J(out);setBase(oj);
+ const next=J(S)===mj?out:merge(mine,JSON.parse(J(S)),out);
+ if(!dirty)try{localStorage.removeItem("tdc-dirty")}catch(e){}
+ if(J(next)!==J(S)){S=next;fix();try{localStorage.setItem("tdc",J(S))}catch(e){}const f=document.activeElement&&document.activeElement.matches("#app input,#app select");if(!f)render()}}
 function famKey(){let k=null;try{const u=new URL(location.href),q=u.searchParams.get("famille");
  if(q&&/^[A-Za-z0-9]{24,64}$/.test(q)){localStorage.setItem("tdc-fam",q);u.searchParams.delete("famille");history.replaceState(null,"",u.pathname+u.search+u.hash)}
  k=localStorage.getItem("tdc-fam")}catch(e){}return k}
@@ -681,12 +710,15 @@ async function connect(k){
   const app=A.initializeApp(FB_CONFIG);let d;
   try{d=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){d=F.getFirestore(app)}
   if(window.FB_EMULATOR)F.connectFirestoreEmulator(d,"127.0.0.1",window.FB_EMULATOR);
-  fb={F,doc:F.doc(d,"familles",k),photo:F.doc(d,"familles",k,"photo","main")};local=false;db=true;
+  fb={F,d,doc:F.doc(d,"familles",k),photo:F.doc(d,"familles",k,"photo","main")};local=false;db=true;
+  try{if(localStorage.getItem("tdc-dirty")){dirty=true;setTimeout(flush,0)}}catch(e){}
+  let hid=0;document.addEventListener("visibilitychange",async()=>{if(document.hidden){hid=Date.now();if(dirty){clearTimeout(timer);flush()}}else if(hid&&Date.now()-hid>20000){try{await F.disableNetwork(d);await F.enableNetwork(d)}catch(e){}}});
+  addEventListener("pagehide",()=>{if(dirty){clearTimeout(timer);flush()}});
   F.onSnapshot(fb.doc,{includeMetadataChanges:true},snap=>{
    if(snap.exists()){
-    if(!dirty&&!saving&&!snap.metadata.hasPendingWrites){let o=null;try{o=JSON.parse(snap.data().json)}catch(e){}
+    if(!dirty&&!saving&&!snap.metadata.hasPendingWrites){let o=null;try{o=JSON.parse(snap.data().json)}catch(e){}if(o&&o.kids&&!snap.metadata.fromCache)setBase(snap.data().json);
      if(o&&o.kids&&JSON.stringify(o)!==JSON.stringify(S)){const focus=document.activeElement&&document.activeElement.matches("#app input,#app select");S=o;fix();applyPH();try{localStorage.setItem("tdc",JSON.stringify(S))}catch(e){}if(!focus)render()}}
-    setSync(snap.metadata.hasPendingWrites?"Enregistrement…":snap.metadata.fromCache?"Hors connexion":"Synchronisé ✓")}
+    if(!saving&&!dirty)setSync(snap.metadata.fromCache?"Hors connexion":"Synchronisé ✓")}
    else if(!snap.metadata.fromCache){applyPH();dirty=true;flush();const u=photoURL();if(u)pushPhoto(u)}
   },err=>setSync("Hors connexion"));
   F.onSnapshot(fb.photo,snap=>{if(!snap.exists())return;const u=snap.data().url||"";if(u===PHOTO)return;PHOTO=u;try{if(u)localStorage.setItem("tdc-photo",u);else localStorage.removeItem("tdc-photo")}catch(e){}S.photo=u?"local":null;if(!document.querySelector("#app input:focus"))render()},()=>{});
