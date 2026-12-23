@@ -196,7 +196,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612231021";let busy=false;
+(function(){const V="202612231024";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
  window.forceUpdate=async()=>{const b=document.getElementById("refb");if(b)b.classList.add("spin");try{if(window.flushNow)await Promise.race([flushNow(),new Promise(r=>setTimeout(r,4000))])}catch(e){}const u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.href)};
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("pageshow",check);addEventListener("focus",check);setInterval(check,15*60e3)})();
@@ -268,11 +268,14 @@ function parent(why,isNew){if(unlocked()){setLock(Date.now()+10*60e3);return Pro
   $("pno").onclick=()=>end(false);
   $("pform").onsubmit=async ev=>{ev.preventDefault();let ok=false;const pv=$("pin").value.trim();if(create){if(pv.length<4){$("perr").textContent="Au moins 4 caractères.";return}try{PH=await sha("tdc:"+pv);localStorage.setItem("tdc-ph",PH);ok=true;if(S){S.ph=PH;save()}}catch(e){}}else{try{ok=(await sha("tdc:"+pv))===PH}catch(e){}}
    if(ok){setLock(Date.now()+10*60e3);end(true)}else{$("perr").textContent="Code incorrect.";$("pin").value="";$("pin").focus()}}})}
+const logSum=k=>k.log.reduce((t,e)=>t+(e.type==="earn"||(e.type==="fix"&&e.up)?e.pts:-e.pts),0);
 function fix(){const D=DEFAULT();
  if(S.tasks!==3&&S.kids&&S.chores){const ids=S.kids.map(k=>k.id);
   S.chores=[...S.kids.flatMap((k,n)=>KIDTASKS(k.id,k.unit==="points"?2:1)),...S.chores.filter(c=>!ids.includes(c.who))];
   for(const k of S.kids)if(k.behaviors)k.behaviors=k.behaviors.filter(b=>!KDUP.includes(b.label));
   S.tasks=3;if(typeof save==="function"&&S!==null)setTimeout(()=>{try{save()}catch(e){}},0)}
+ // Le solde = total de l'historique (tant que l'historique est complet) : il reste juste même si plusieurs téléphones modifient en même temps
+ for(const k of (S.kids||[]))if(Array.isArray(k.log)&&k.log.length<300)k.balance=logSum(k);
  for(const k of S.kids){const d=D.kids.find(x=>x.id===k.id)||{};if(!k.penalties)k.penalties=d.penalties||[];if(!S.penLit){const L="Se relève le soir après le coucher";if(!k.penalties.some(x=>x.label===L))k.penalties.unshift({id:uid(),label:L,pts:k.unit==="points"?5:2})}if(!k.bonus)k.bonus=(d.bonus||[]).map(x=>({...x}));if(k.screenWeek===undefined){k.screenWeek=d.screenWeek||0;k.screenWeekend=d.screenWeekend||0}if(!k.rules&&d.rules)k.rules=d.rules;if(!k.gameDays)k.gameDays=d.gameDays||[3,6,0]}
  S.penLit=true;
  if(!S.lit2){for(const k of S.kids){for(const p of k.penalties||[])if(p.label==="Ne se lève pas de son lit le matin")p.label="Se relève le soir après le coucher";
