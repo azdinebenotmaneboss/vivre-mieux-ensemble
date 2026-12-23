@@ -161,6 +161,9 @@ dialog .row{justify-content:flex-end;margin-top:18px}
 @media(min-width:900px){#tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:2px solid var(--line)}#tabs a{flex-direction:row;justify-content:center;gap:8px;font-size:15px}body{padding-bottom:0}#toast{bottom:24px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #lockb[hidden]{display:none}
+#refb{flex:none;color:var(--ink);font-weight:800;font-size:14px;padding:8px 12px;border-radius:999px;background:light-dark(rgba(255,255,255,.7),rgba(0,0,0,.3));min-height:40px;border:0;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#refb.spin{animation:rspin 1s linear infinite}@keyframes rspin{to{transform:rotate(360deg)}}
+@media(max-width:360px){#refb span{display:none}}
 :root,:root[data-theme=dark]{color-scheme:light only}
 header .in{flex-wrap:wrap}
 @media(max-width:520px){#sync{display:block;order:9;flex-basis:100%;font-size:11px;margin-top:-8px;opacity:.8}}
@@ -174,7 +177,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
-<header><div class="in"><b>🏡 Vivre mieux ensemble</b><span id="sync">Chargement…</span><button id="lockb" hidden>Verrouiller</button><a href="#parents">Parents</a></div></header>
+<header><div class="in"><b>🏡 Vivre mieux ensemble</b><span id="sync">Chargement…</span><button id="lockb" hidden>Verrouiller</button><button id="refb" type="button" onclick="forceUpdate()" aria-label="Actualiser">🔄 <span>Actualiser</span></button><a href="#parents">Parents</a></div></header>
 <nav id="tabs">
 <a href="#accueil" data-t="accueil"><span class="em">🏠</span>Accueil</a>
 <a href="#petit" data-t="tableau"><span class="em">⭐</span>Tableau</a>
@@ -191,9 +194,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612181859";let busy=false;
+(function(){const V="202612231011";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
- window.forceUpdate=()=>{const u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.href)};
+ window.forceUpdate=async()=>{const b=document.getElementById("refb");if(b)b.classList.add("spin");try{if(window.flushNow)await Promise.race([flushNow(),new Promise(r=>setTimeout(r,4000))])}catch(e){}const u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.href)};
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("pageshow",check);addEventListener("focus",check);setInterval(check,15*60e3)})();
 {
 const DOC="family/board";
@@ -736,6 +739,7 @@ async function connect(k){
   F.onSnapshot(fb.photo,snap=>{if(!snap.exists())return;const u=snap.data().url||"";if(u===PHOTO)return;PHOTO=u;try{if(u)localStorage.setItem("tdc-photo",u);else localStorage.removeItem("tdc-photo")}catch(e){}S.photo=u?"local":null;if(!document.querySelector("#app input:focus"))render()},()=>{});
  }catch(e){fb=null;local=true;setSync("Sur cet appareil")}
 }
+window.flushNow=async()=>{if(dirty&&fb){clearTimeout(timer);await flush()}};
 useLocal();applyPH();{const k=famKey();if(FB_CONFIG&&k)connect(k)}
 }
 </script>
