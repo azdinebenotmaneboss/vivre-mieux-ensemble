@@ -196,7 +196,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612231018";let busy=false;
+(function(){const V="202612231021";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
  window.forceUpdate=async()=>{const b=document.getElementById("refb");if(b)b.classList.add("spin");try{if(window.flushNow)await Promise.race([flushNow(),new Promise(r=>setTimeout(r,4000))])}catch(e){}const u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.href)};
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("pageshow",check);addEventListener("focus",check);setInterval(check,15*60e3)})();
@@ -352,7 +352,7 @@ function kidView(k){
  </div><div class="goal">
   <h3>🎯 Objectif de la semaine</h3>
   <div class="bar"><i style="width:${pct}%"></i></div>
-  <div><b>${w}</b> / ${k.goal} ${esc(k.unit)} depuis lundi${pct>=100?" : objectif atteint, bravo !":""}</div>
+  <div><b class="${w<0?"negtxt":""}">${w}</b> / ${k.goal} ${esc(k.unit)} gagnés depuis lundi, pénalités déduites${pct>=100?" : objectif atteint, bravo !":""}</div>${w<0?`<p class="negmsg" style="font-size:14px">Cette semaine, les pénalités dépassent les points gagnés. Le solde à dépenser compte aussi les semaines d'avant.</p>`:""}
   <div class="stars">${Array.from({length:20},(_,i)=>star(i<nStars)).join("")}</div>
   ${next?`<p style="margin-top:12px">Prochaine récompense : <b>${esc(next.label)}</b>, plus que ${next.cost-k.balance} ${esc(k.unit)}.</p>`:""}
  </div></div></div>
