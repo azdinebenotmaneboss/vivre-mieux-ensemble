@@ -78,6 +78,8 @@ main{position:relative}
 .pills a[aria-current=page]{background:var(--k);color:#fff;border-color:var(--k)}
 .count{display:flex;align-items:center;gap:14px;margin-top:14px}
 .count .big{font-size:clamp(64px,13vw,120px);color:var(--kd)}
+.count.neg .big,.count.neg .u,.negtxt{color:#dc2626!important;font-weight:800}
+.negmsg{margin:6px 0 0;padding:8px 12px;border-radius:14px;background:#fee2e2;color:#b91c1c;font-weight:800;display:inline-block}
 .count .u{font-weight:800;font-size:20px;line-height:1.2}
 .pop{animation:pop .5s}
 @keyframes pop{40%{transform:scale(1.18)}}
@@ -194,7 +196,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 <div id="toast" role="status"><span id="tt"></span><button id="tundo">Annuler</button></div>
 <script>
 /* Mise à jour : si une nouvelle version est publiée, l'appli se recharge toute seule */
-(function(){const V="202612231011";let busy=false;
+(function(){const V="202612231018";let busy=false;
  async function check(){if(busy||location.protocol==="file:")return;busy=true;try{const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"});const j=await r.json();if(j.v&&j.v!==V){const u=new URL(location.href);if(u.searchParams.get("v")===j.v)return;u.searchParams.set("v",j.v);location.replace(u.href);return}}catch(e){}busy=false}
  window.forceUpdate=async()=>{const b=document.getElementById("refb");if(b)b.classList.add("spin");try{if(window.flushNow)await Promise.race([flushNow(),new Promise(r=>setTimeout(r,4000))])}catch(e){}const u=new URL(location.href);u.searchParams.set("v",String(Date.now()));location.replace(u.href)};
  check();document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("pageshow",check);addEventListener("focus",check);setInterval(check,15*60e3)})();
@@ -346,7 +348,7 @@ function kidView(k){
   <div class="pills">${S.kids.map(x=>`<a href="#${x.id}" ${x.id===k.id?'aria-current="page"':""}>${esc(x.name)}</a>`).join("")}</div>
   <h1>Le tableau de ${esc(k.name)} ${k.id==="petit"?"🦁":"🚀"}</h1>
   <p>${k.id==="grand"?"Gagne des points en gérant tes écrans et en assurant au quotidien. Si tu ne respectes pas le contrat, tu en perds.":"Chaque bonne action te donne une étoile. Collectionne-les pour choisir ta récompense !"}</p>
-  <div class="count"><span class="big" id="bal">${k.balance}</span><span class="u">${esc(k.unit)}<br>à dépenser</span></div>
+  <div class="count${k.balance<0?" neg":""}"><span class="big" id="bal">${k.balance}</span><span class="u">${esc(k.unit)}<br>${k.balance<0?"en négatif":"à dépenser"}</span></div>${k.balance<0?`<p class="negmsg">⚠️ ${esc(k.name)} doit regagner ${-k.balance} ${esc(k.unit)} pour revenir à 0.</p>`:""}
  </div><div class="goal">
   <h3>🎯 Objectif de la semaine</h3>
   <div class="bar"><i style="width:${pct}%"></i></div>
@@ -366,7 +368,7 @@ function kidView(k){
   ${k.screenWeek||k.screenWeekend?screenCard(k):""}
   ${k.rules&&k.rules.length?`<section><h2>📜 Contrat écrans</h2><p class="hint">Les règles posées ensemble.</p><ul class="rules">${k.rules.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></section>`:""}
   <section class="wide"><h2>🕓 Historique</h2><p class="hint">Les dernières actions.</p>
-   <div class="hist">${k.log.slice(0,60).map(e=>`<div><span class="d">${fmt(e.t)}</span><span>${e.type==="penalty"?"Pénalité : ":e.type==="spend"?"Échange : ":""}${esc(e.label)}</span><span class="${e.type==="earn"?"plus":"minus"}">${e.type==="earn"?"+":"−"}${e.pts}</span></div>`).join("")||"<p class='hint'>Rien pour l'instant.</p>"}</div>
+   <div class="hist">${k.log.slice(0,60).map(e=>`<div><span class="d">${fmt(e.t)}</span><span>${e.type==="penalty"?"Pénalité : ":e.type==="spend"?"Échange : ":""}${esc(e.label)}</span><span class="${e.type==="earn"||e.up?"plus":"minus"}">${e.type==="earn"||e.up?"+":"−"}${e.pts}</span></div>`).join("")||"<p class='hint'>Rien pour l'instant.</p>"}</div>
   </section>
  </main>`;
 }
@@ -431,7 +433,7 @@ function homeView(){const now=new Date(),cs=choresOn(now),key=dkey(now),nd=cs.fi
   <p>${cs.length?`Tâches du jour : ${nd} sur ${cs.length} faites.`:"Pas de tâche prévue aujourd'hui."}</p>
   <button class="magic" data-magic="" style="margin-top:16px">🪄 Bonus magique<small>Une très belle action ? Choisissez l'enfant et ouvrez le cadeau !</small></button>
   <div class="goal" style="margin-top:16px"><h3>☀️ Aujourd'hui</h3>
-  ${S.kids.map(k=>{const ok=(k.gameDays||[]).includes(now.getDay());return `<p style="margin:10px 0 0"><b>${esc(k.name)}</b> : ${k.balance} ${esc(k.unit)}. ${ok?"Jeux vidéo permis":"Pas de jeux vidéo"}, ${hm(+(ok?k.screenWeekend:k.screenWeek)||0)} d'écran.</p>`}).join("")}
+  ${S.kids.map(k=>{const ok=(k.gameDays||[]).includes(now.getDay());return `<p style="margin:10px 0 0"><b>${esc(k.name)}</b> : <span class="${k.balance<0?"negtxt":""}">${k.balance} ${esc(k.unit)}</span>. ${ok?"Jeux vidéo permis":"Pas de jeux vidéo"}, ${hm(+(ok?k.screenWeekend:k.screenWeek)||0)} d'écran.</p>`}).join("")}
  </div></div>
  <div class="photo">${S.photo?`<img src="${esc(photoURL())}" alt="Photo de la famille"><div style="margin-top:10px">${photoBtn("Changer la photo","","background:var(--card);color:var(--kd)")}</div>`:`<div class="ph"><p style="font-weight:800;font-size:20px;margin:0 0 12px">Votre photo de famille ici</p>${photoBtn("Choisir une photo","","background:var(--k);color:#fff")}</div>`}</div></div></div>
  <main>
@@ -533,6 +535,7 @@ function parentView(){
   <h3 style="margin:20px 0 8px">Pénalités</h3>${(k.penalties||[]).map(b=>edRow("data-p",b,b.pts,"pts","Pénalité")).join("")}<button class="add" data-addp>Ajouter une pénalité</button>
   <h3 style="margin:20px 0 8px">Contrat écrans</h3>${(k.rules||[]).map((r,i)=>`<div class="ed" style="grid-template-columns:minmax(0,1fr) 44px" data-rule="${i}"><input value="${esc(r)}" data-f="rule" aria-label="Règle"><button data-del="rule" aria-label="Supprimer">✕</button></div>`).join("")}<button class="add" data-addrule>Ajouter une règle</button>
   <h3 style="margin:20px 0 8px">Ajustement</h3>
+  <div class="ed" style="grid-template-columns:minmax(0,1fr) 96px"><label for="bal-${k.id}" style="align-self:center">Corriger le solde actuel (${esc(k.unit)})</label><input id="bal-${k.id}" type="number" value="${k.balance}" data-f="bal"></div>
   <div class="row"><button class="ghost" data-adj="-1">Retirer 1</button><button class="ghost" data-adj="-5">Retirer 5</button><button class="ghost" data-reset>Remettre à zéro</button></div>
  </section>`).join("")}</main>`;
 }
@@ -654,6 +657,7 @@ $("app").addEventListener("change",e=>{
   save();return}
  const ks=i.closest("[data-kid]");if(!ks)return;const k=kid(ks.dataset.kid);
  if(f==="goal"){k.goal=Math.max(1,parseInt(i.value)||1)}
+ else if(f==="bal"){const n=parseInt(i.value);if(!isNaN(n)&&n!==k.balance){k.log.unshift({id:uid(),t:Date.now(),type:"fix",up:n>k.balance,label:`Solde corrigé par un parent (${k.balance} → ${n})`,pts:Math.abs(n-k.balance)});k.balance=n;toast(`Solde de ${k.name} : ${n} ${k.unit}`)}}
  else if(f==="magicMin"||f==="magicMax"){k[f]=Math.max(f==="magicMax"?1:0,parseInt(i.value)||0)}
  else if(f==="gday"){const n=+i.value;k.gameDays=(k.gameDays||[]).filter(x=>x!==n);if(i.checked)k.gameDays.push(n)}
  else if(f==="screenWeek"||f==="screenWeekend"){k[f]=Math.max(0,parseInt(i.value)||0)}
